@@ -37,12 +37,32 @@
 
 ## 客户端下载
 
-安装包不再放进仓库（58 MB + 48 MB 太占地方），脚本按需从官方 Releases 拉：
+安装包不放进 git 仓库（58 MB + 48 MB 太占地方），统一挂在 **Releases**：
+
+👉 https://github.com/chenluo6/vps-proxy-oneclick/releases
+
+| 文件 | 用在哪 |
+|---|---|
+| `Surfing_v7.9.0_release.zip` | **有 root 手机**：Magisk / KernelSU / APatch 模块包；电脑端 Surfing for Windows 也是这套内核 |
+| `FlClash.apk` | **无 root 手机**：普通 APK，导入配置即可（arm64-v8a） |
+
+上游原始来源（版本更新时以官方为准）：
 
 | 客户端 | 官方地址 | 用在哪 |
 |---|---|---|
 | **Surfing**（sur） | https://github.com/GitMetaio/Surfing/releases | **电脑端**用它的 Windows 版；**有 root 手机**用它的模块包 |
 | FlClash | https://github.com/chen08209/FlClash/releases | **只在手机无 root 时用**，电脑端不用它 |
+
+### 脚本怎么找安装包
+
+`内部脚本-不用动/fetch-assets.ps1` 三级兜底，依次尝试：
+
+1. **本地文件** —— `附件-程序与开机脚本\` 里匹配 `FlClash*.apk` / `Surfing*.zip`（带版本号的名字也认）
+2. **GitHub API** —— 先查本仓库 Release，再查官方仓库
+3. **静态链接** —— `https://github.com/chenluo6/vps-proxy-oneclick/releases/latest/download/<文件名>`
+
+第 2 步匿名调用有每小时 60 次的额度，超了会返回 403，这时自动走第 3 步，**不需要 token**。
+实测：API 被限流时，48 MB 的 Surfing 包 6.5 秒下完。
 
 部署脚本会先看 `附件-程序与开机脚本\` 里有没有 `FlClash.apk` / `Surfing.zip`，有就直接用；没有就自动下载。
 第三步部署手机时会按手机有没有 root 走不同分支：有 root 装 Surfing 模块，没 root 装 FlClash。
