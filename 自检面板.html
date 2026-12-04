@@ -78,10 +78,30 @@
 <div class="foot" id="foot">等待检测…</div>
 <button onclick="location.reload()">重新检测</button>
 
+<div class="row" style="margin-top:14px">
+  <span class="k">期望出口 IP</span>
+  <span class="v" style="display:flex;gap:8px;align-items:center">
+    <input id="vps-input" placeholder="填你的 VPS IP，留空则只记录不校验"
+           style="flex:1;min-width:200px;padding:6px 10px;border-radius:8px;border:1px solid #333;background:#0d1117;color:#e6edf3;font:inherit">
+    <button onclick="saveVps()">保存</button>
+  </span>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 const badge = (text, cls) => `<span class="badge b-${cls}">${text}</span>`;
-const VPS = "<你的VPS_IP>";
+const PLACEHOLDER = "<你的VPS_IP>";
+let VPS = (localStorage.getItem("vpsExpected") || "").trim();
+const vpsReady = () => !!VPS && VPS !== PLACEHOLDER && /^[0-9a-fA-F:.]+$/.test(VPS);
+function saveVps() {
+  const v = (document.getElementById("vps-input").value || "").trim();
+  if (v) localStorage.setItem("vpsExpected", v); else localStorage.removeItem("vpsExpected");
+  location.reload();
+}
+window.addEventListener("DOMContentLoaded", () => {
+  const el = document.getElementById("vps-input");
+  if (el) el.value = vpsReady() ? VPS : "";
+});
 
 async function getJSON(url, timeout=12000) {
   const c = new AbortController();
@@ -104,7 +124,8 @@ async function testIP() {
   try {
     const j = await getJSON("https://api.ipify.org?format=json");
     $("ipv4").textContent = j.ip;
-    mark($("ipv4-state"), j.ip === VPS, j.ip === VPS ? "与 VPS 出口一致" : "与预期出口不一致");
+    if (vpsReady()) mark($("ipv4-state"), j.ip === VPS, j.ip === VPS ? "与 VPS 出口一致" : "与预期出口不一致");
+    else mark($("ipv4-state"), true, "未设置期望 IP，当前出口作为基准");
   } catch (e) { $("ipv4").textContent = "获取失败"; $("ipv4-state").innerHTML = badge("失败","bad"); }
 
   try {
@@ -157,8 +178,8 @@ async function testCF() {
   $("cf-loc").textContent = m.loc || "—";
   $("cf-colo").textContent = m.colo || "—";
   $("cf-tls").textContent = m.tls || "—";
-  mark($("cf-ip"), m.ip === VPS, m.ip);
-  if (m.ip !== VPS) { $("cf-ip").innerHTML = m.ip + " " + badge("与出口不一致", "bad"); }
+  mark($("cf-ip"), !vpsReady() || m.ip === VPS, m.ip);
+  if (vpsReady() && m.ip !== VPS) { $("cf-ip").innerHTML = m.ip + " " + badge("与出口不一致", "bad"); }
 }
 
 async function testGeo() {
