@@ -359,6 +359,8 @@ proxies:
 __AIRPORT_PROXIES__
 
 proxy-groups:
+  # 注：GLOBAL 是 mihomo 内核内置的保留组，rule 模式下不参与分流。
+  #     它不写在这里也会存在，也删不掉；面板里看到它停在 DIRECT 属正常，不用管。
   - name: "出口-VPS"
     type: select
     proxies:
