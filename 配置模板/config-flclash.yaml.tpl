@@ -427,6 +427,12 @@ rules:
   - AND,((NETWORK,udp),(IP-CIDR,91.105.192.0/23,no-resolve)),出口-VPS
   - AND,((NETWORK,udp),(IP-CIDR,185.76.151.0/24,no-resolve)),出口-VPS
 
+  # 3.96 阻断 WebRTC 的 STUN：边缘浏览器会把 UDP 出口（机场 IP）漏给检测页
+  #      标准 STUN 3478 / Google STUN 19302-19309；拦掉后浏览器拿不到候选地址，
+  #      WebRTC 检测就显示「未检测到泄露」。网页版视频会议会因此不可用
+  - AND,((NETWORK,udp),(DST-PORT,3478)),REJECT
+  - AND,((NETWORK,udp),(DST-PORT,19302-19309)),REJECT
+
   # 4. Claude / Anthropic：最优先，固定 VPS
   - DOMAIN-SUFFIX,anthropic.com,出口-VPS
   - DOMAIN-SUFFIX,claude.ai,出口-VPS
