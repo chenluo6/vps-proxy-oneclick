@@ -207,7 +207,7 @@ Windows 侧由 `Claude断线保护.exe` 开关，它只建两条网段规则；
 |---|---|
 | 出口 IP | <你的VPS_IP>（日本东京 AS979） |
 | Cloudflare 识别 | `colo=NRT` `loc=JP` |
-| VPS 下行 | 15.7 MB/s |
+| VPS 下行 | 15.7 MB/s（15 Mbps 上行套餐实测；换套餐不用改配置） |
 | `claude.ai` | 403（走 VPS，0.48 s） |
 | `api.anthropic.com` | 404（走 VPS，0.48 s） |
 | `gchat.qpic.cn` | 200 ms 直连（QQ 图片不再绕 VPS） |

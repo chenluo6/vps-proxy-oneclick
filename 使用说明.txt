@@ -48,7 +48,7 @@ bilibili、steam@cn、apple-cn、microsoft@cn、cn、cn-ip
 ----------------------
 GitHub 经机场      87.5 / 90.9 Mbps
 Google 经 VPS      13.2 Mbps
-VPS 自身上行       14.5 Mbps（所有走 VPS 流量的天花板）
+VPS 自身上行       14.5 Mbps（15Mbps 套餐实测值；升级带宽后自动变快，配置不用改）
 国内直连           111.9.228.102 中国移动，未经过机场
 
 使用
