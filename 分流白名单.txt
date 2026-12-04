@@ -1,0 +1,84 @@
+分流白名单（2026-12-01）
+========================
+
+优先级从上到下匹配，命中即结束。顺序：Claude → AI → 广告 → 国内 → 机场白名单 → MATCH。
+
+一、走机场（高速-机场 组）
+--------------------------
+规则集（MetaCubeX / v2fly 维护，自动更新）：
+  github             github.com、githubusercontent.com、githubassets.com、
+                     github.io、ghcr.io、codeload.github.com、api.github.com 等
+  steam              steampowered.com、steamstatic.com、steamcontent.com 等
+  epicgames          epicgames.com、unrealengine.com、fortnite.com 等
+  huggingface        huggingface.co、hf.co、cdn-lfs 等
+  category-games     主流游戏平台与游戏域名合集
+  category-speedtest 各类测速站（speedtest.net、fast.com 等）
+
+单独列出的域名：
+  ghcr.io
+  battle.net、blizzard.com
+  ea.com、origin.com
+  ubisoft.com、uplay.com
+  rockstargames.com、riotgames.com
+  adobe.com、jetbrains.com
+  npmjs.org、npmjs.com、yarnpkg.com
+  pypi.org、pythonhosted.org
+  crates.io、rust-lang.org
+  nuget.org、gradle.org
+  docker.com、docker.io、quay.io、gcr.io
+  civitai.com、itch.io、gog.com、sourceforge.net
+
+Telegram：
+  telegram.org、telegram.me、t.me、tdesktop.com
+  telegram-cdn.org、cdn-telegram.org、telesco.pe、tg.dev
+  IP 段 91.108.4.0/22、91.108.8.0/22、91.108.12.0/22、91.108.16.0/22、
+        91.108.20.0/22、91.108.56.0/22、91.105.192.0/23、
+        149.154.160.0/20、185.76.151.0/24
+
+二、国内直连（先于机场规则，不会被机场抢）
+------------------------------------------
+  局域网与私有地址：private 规则集 + 127/8、10/8、172.16/12、
+                    192.168/16、169.254/16、100.64/10
+  bilibili.com、biliapi.net、biliapi.com、bilivideo.com、
+  bilivideo.cn、hdslb.com、b23.tv
+  steam@cn 规则集（Steam 国内 CDN）
+  apple-cn 规则集
+  microsoft@cn 规则集
+  cn 规则集（国内域名）
+  cn-ip 规则集（国内 IP 段）
+结果：这些站点看到你的真实公网 IP，不经过任何代理。
+
+三、走 VPS（出口-VPS 组）
+-------------------------
+Claude / Anthropic：
+  anthropic.com、claude.ai、claude.com、claudeusercontent.com、
+  anthropicusercontent.com、statsig.com、statsigapi.net、
+  featuregates.org、sentry.io、datadoghq.com
+其他 AI：
+  openai.com、chatgpt.com、overseas-ai 规则集
+Google / TikTok：
+  google.cn、googleapis.cn、google 规则集、tiktok 规则集
+IP 检测站：
+  ip.net.coffee、ip.sb、browserleaks.com、ippure.com
+兜底 MATCH：其余所有未命中域名，包括以后新增的 Claude 资源域。
+
+四、拦截
+--------
+  awavenue-ads、category-ads-all、腾讯追踪 18 条域名
+  853（DoT）、3478 / 19302 / 5349（STUN/TURN）端口丢包
+
+五、故障切换（实测）
+--------------------
+高速-机场 组类型是 fallback，成员顺序：
+  机场1..4（日本）、香港1..4、VPS-链路（兜底，TCP）
+
+正常态：GitHub 下载 91.2 Mbps（走机场）
+机场全挂：8 个节点改成不可达地址后，GitHub 仍能下载，
+          速度 12.8 Mbps（自动回退 VPS，受 VPS 上行 14.5 Mbps 限制）
+恢复：健康检查每 60 秒一次，机场恢复后自动切回。
+
+六、扩容
+--------
+需要新增走机场的域名，加一条：
+  - DOMAIN-SUFFIX,example.com,高速-机场
+放在「国内直连」之后、「MATCH」之前。

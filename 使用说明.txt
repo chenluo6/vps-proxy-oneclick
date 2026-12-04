@@ -1,0 +1,211 @@
+FlClash 配置说明（2026-12-01）
+===============================
+
+出口结构
+--------
+本地 → 自建 VPS <你的VPS_IP>（Claude、普通网页、AI、国内以外的默认流量）
+     → 机场日本节点（游戏、GitHub、Telegram、开发包、下载站）
+
+规则模式，按连接的目标域名分流，两条链路可以同时工作，互不影响。
+
+文件
+----
+断线保护.exe      双击运行，管理员权限。绿色=已启用
+自检面板.html     双击打开，自动检测出口/DNS/WebRTC/时区
+PC-日常.yaml      国内直连 + 默认 VPS + 下载类走机场（推荐）
+PC-严格.yaml      全部流量走 VPS，不给机场
+安卓-日常.yaml    同 PC 日常版
+安卓-严格.yaml    同 PC 严格版
+
+Claude 的固定（不会被机场抢走）
+------------------------------
+规则最前面写死：anthropic.com / claude.ai / claude.com /
+claudeusercontent.com / anthropicusercontent.com /
+statsig / sentry / datadoghq → 出口-VPS
+DNS 策略里这些域名只查 #出口-VPS
+兜底 MATCH 也是 出口-VPS
+
+也就是说：机场组只接收明确列出的下载类域名，Claude 的
+任何域名（包括以后新增的）默认都落回 VPS。
+
+走机场的类别（高速-机场组）
+--------------------------
+规则集：github、steam、epicgames、huggingface、category-games、
+        category-speedtest
+域名：ghcr.io、battle.net、blizzard.com、ea.com、ubisoft.com、
+      rockstargames.com、riotgames.com、adobe.com、jetbrains.com、
+      npmjs.org、pypi.org、pythonhosted.org、crates.io、rust-lang.org、
+      nuget.org、gradle.org、docker.com、docker.io、quay.io、gcr.io、
+      civitai.com、itch.io、gog.com、sourceforge.net
+Telegram：telegram.org / t.me / tdesktop.com / telegram-cdn.org 等
+          + 数据中心 IP 段（91.108.x、149.154.160.0/20 等）
+
+国内直连（先于机场规则，所以国内 CDN 不会被机场抢）
+----------------------------------------------------
+bilibili、steam@cn、apple-cn、microsoft@cn、cn、cn-ip
+
+实测带宽（2026-12-01）
+----------------------
+GitHub 经机场      87.5 / 90.9 Mbps
+Google 经 VPS      13.2 Mbps
+VPS 自身上行       14.5 Mbps（所有走 VPS 流量的天花板）
+国内直连           111.9.228.102 中国移动，未经过机场
+
+使用
+----
+1. FlClash 导入 PC-日常.yaml 并启用
+2. 打开 自检面板.html 确认全绿
+3. 双击 断线保护.exe → 启用保护
+
+维护
+----
+机场节点 IP 写死在配置里，会变动。四个节点全失败时重新解析
+<节点域名> 替换 server 即可。
+FlClash 会用 patchClashConfig 覆盖 profile 的 DNS/TUN 段，
+respect-rules、strict-route、nameserver 以 FlClash 设置为准。
+九、UDP 策略（2026-12-01 修正）
+-------------------------------
+问题：关闭 VPS 节点的 udp 后，浏览器 QUIC（HTTP/3）流量匹配到出口-VPS
+      却无法经该节点转发，mihomo 会落到直连，导致 Cookie 面板读到真实 IP。
+处理：在机场白名单之后、MATCH 之前加一条：
+        - NETWORK,udp,REJECT-DROP
+含义：机场白名单（Steam/GitHub/Telegram 等）的 UDP 照常走机场；
+      其余所有 UDP 直接丢弃，浏览器自动回退 TCP，走出口-VPS。
+结果：不存在任何 UDP 直连路径，Claude 仍为纯 TCP。
+
+十、局域网入站（串流用）
+------------------------
+断线保护默认 blockinbound，会让 Sunshine/Moonlight、Steam Link 这类
+局域网串流连不进来。已补一条入站规则：
+
+  KS-lan-in   dir=in  允许 10/8、172.16/12、192.168/16、169.254/16
+  KS-mcast    dir=out 允许 224.0.0.0/4（组播发现）
+
+公网入站仍然是全封，只有同一局域网可以连进来。
+验证：Sunshine 的 47984/47989/47990/48010 已确认可连。
+
+十一、安卓断网保护（root / iptables）
+-------------------------------------
+脚本：手机 /data/adb/service.d/99-killswitch.sh（开机自动执行）
+
+规则要点（自定义链 KS_OUT / KS_OUT6，插在 OUTPUT 最前）：
+  放行  lo
+  放行  出接口 tun0（VPN 内流量）
+  放行  10/8、172.16/12、192.168/16、169.254/16（局域网）
+  放行  FlClash uid（10707，动态读取）
+  放行  uid 1000（system）、1001（radio，保通话）
+  其余  全部 DROP
+
+效果：
+  VPN 正常  外网通、局域网通、串流可用
+  VPN 断开  外网全部阻断，但局域网仍然可用，串流不受影响
+
+实测（模拟 tun0 断线）：baidu=000，pc47989=200，router=200
+恢复后：baidu=200，pc47989=200
+
+关闭方法：
+  su -c 'iptables -D OUTPUT -j KS_OUT; iptables -F KS_OUT; iptables -X KS_OUT'
+  su -c 'ip6tables -D OUTPUT -j KS_OUT6; ip6tables -F KS_OUT6; ip6tables -X KS_OUT6'
+  rm /data/adb/service.d/99-killswitch.sh
+
+注意：安卓系统的「禁止未通过 VPN 的连接」已关闭（它会把局域网一起锁死，
+导致 Moonlight 连不上电脑），断网保护改由上面的 iptables 承担。
+
+十二、安卓改用 Surfing（root 模块，替代 FlClash VPN）
+--------------------------------------------------
+模块：Surfing v7.9.0（Magisk / KernelSU / APatch）
+配置：/data/adb/box_bll/clash/config.yaml（本文件夹 安卓-Surfing.yaml 为副本）
+模式：TPROXY（TCP + UDP），端口 1536；REDIRECT 7891；面板 9090
+面板：手机浏览器打开 http://127.0.0.1:9090/ui
+
+与 FlClash 的差别：
+  - 不占用系统 VPN 插槽，无「禁止未通过 VPN」限制
+  - 开热点/局域网/串流不受影响
+  - 开机由模块自启，不依赖 always-on VPN
+  - 但失去系统级 fail-closed，改由 iptables 脚本兜底
+
+断网保护（/data/adb/service.d/99-killswitch.sh）：
+  放行 lo、Surfing 标记 0x1000000、局域网、
+       uid 0（内核）、1000（system）、1001（radio）
+  其余 DROP
+  实测：停服务后 baidu=000 / github=000 / 局域网 200
+
+注意：
+  停止服务用 box.service stop，恢复用 box.service restart
+  （直接用 start 会提示已有规则实例挂起，需要 restart 或重启）
+
+FlClash 安卓端已停用（always-on VPN 置空、应用已停），配置保留可随时回退。
+
+十三、Surfing 模块与应用（com.github.surfing）配置
+--------------------------------------------------
+面板 / API
+  external-controller: 0.0.0.0:9090    secret: ""
+  UI: http://127.0.0.1:9090/ui/        （已确认 HTTP 200）
+  应用默认就连 9090，无需额外填写端口与密钥
+
+代理模式与局域网
+  proxy_method=TPROXY        TCP + UDP 全接管
+  proxy_mode=blacklist       全部应用走代理
+  enable_wifi_proxy=true      WiFi 下启用
+  enable_cellular_proxy=true  移动数据下启用
+  enable_ssid_filter=false    不按 SSID 过滤
+  bypass_via_iptables=true    由 iptables 做热插拔旁路
+  allow-lan=true             允许局域网访问面板
+
+配置覆写保护
+  应用里的「配置覆写 / 订阅」会直接改写
+  /data/adb/box_bll/clash/config.yaml，可能把 Claude 分流覆盖掉。
+  已安装守护脚本：
+    /data/adb/service.d/98-surf-config-guard.sh
+    /data/adb/box_bll/clash/config.our.yaml（我们的配置副本）
+  开机 20 秒后检查，若 config.yaml 里已没有 claude.ai，则自动还原并重启内核。
+  被覆写的旧文件会留成 config.yaml.overwritten.<时间戳>。
+  立即手动还原：
+    su -c 'sh /data/adb/service.d/98-surf-config-guard.sh'
+
+实测：把 config.yaml 换成模块默认配置（无 Claude 规则）后执行守护，
+      claude.ai 规则恢复、外网恢复、出口 <你的VPS_IP>。
+
+十四、2026-12-02 迁移 SurfingWin + 规则优化
+==========================================
+PC 端
+------
+FlClash 已停用（autoLaunch=false，启动项已删），改用 SurfingWin：
+  目录      D:\SurfingWin
+  配置      D:\SurfingWin\config\config.yaml
+  内核      D:\SurfingWin\bin\clash-amd64.exe（Mihomo 1.19.16）
+  面板      http://127.0.0.1:9090
+  计划任务  SurfingWin（SYSTEM，最高权限，开机 + 登录双触发）
+  TUN 网卡  Meta
+
+规则优化
+--------
+1. 删除 PROCESS-NAME 三行在安卓配置里的残留（安卓永远匹配不到 Windows 进程名）
+2. 删除 DST-PORT 3478/19302/5349 拦截与 NETWORK,udp,REJECT-DROP：
+   UDP 不再全局拒绝，语音/QUIC 可正常；VPS 节点已开 udp: true
+3. DOMAIN-KEYWORD,sift → DOMAIN-SUFFIX,siftscience.com
+   去掉重复的 datadoghq 后缀（KEYWORD,datadog 已覆盖）
+4. 机场组 lazy 改 true（省电省流量）；log-level 改 warning
+5. 新增流媒体/语音 → 机场：category-media、YouTube、Netflix、
+   Disney+、PrimeVideo、Spotify、Discord、Zoom、WhatsApp
+6. 新增 QQ 音乐 → 出口-VPS（PC + 安卓）：y.qq.com、qqmusic.qq.com、
+   music.qq.com、aqqmusic.tc.qq.com、qqmusic.tc.qq.com、
+   stream.qqmusic.qq.com、dl.stream.qqmusic.qq.com
+7. 删除米哈游直连规则与 DNS 策略（登录失败是全局断线保护导致，已修）
+8. 新增 ant.dev → 出口-VPS（claude-ai.staging.ant.dev）
+
+Claude 专用锁（PC）
+-------------------
+  出站默认 Allow，只对以下对象拦 160.79.104.0/21 + 动态解析 IP：
+  浏览器、node、python、cmd、powershell、curl、Claude 桌面版全部 exe、Claude 包
+  规则名 KS-Claude-*，共 50+ 条
+  刷新任务 ClaudeIPRefresh：登录 + 每 6 小时，按 DoH 解析结果更新 /32
+  注意：拦截对象仅 Claude 相关程序，游戏/下载不受影响
+
+安卓
+----
+配置   /data/adb/box_bll/clash/config.yaml（桌面 安卓-Surfing.yaml）
+断网保护改为只保护 Claude：
+  /data/adb/service.d/99-killswitch.sh
+  对 uid 10000-19999 到 160.79.104.0/21、35.190.46.17 的流量 DROP
+  其余放行；Surfing 以 root 运行，出口不受影响
