@@ -67,8 +67,11 @@ VPS代理一键部署/
 
 | 客户端 | 官方地址 | 用在哪 |
 |---|---|---|
-| **Surfing**（sur） | https://github.com/GitMetaio/Surfing/releases | **电脑端**用它的 Windows 版；**有 root 手机**用它的模块包 |
-| FlClash | https://github.com/chen08209/FlClash/releases | **只在手机无 root 时用**，电脑端不用它 |
+| **SurfingWin** | https://github.com/GitMetaio/SurfingWin/releases | **电脑端专用**（Windows 版，自带 mihomo 内核与启停脚本） |
+| **Surfing**（sur） | https://github.com/GitMetaio/Surfing/releases | **有 root 手机**用的 Magisk / KernelSU / APatch 模块 |
+| FlClash | https://github.com/concord-net/FlClash/releases | **只在手机无 root 时用**，电脑端不用它 |
+
+> FlClash 仓库已从 `chen08209/FlClash` 迁到 `concord-net/FlClash`，旧地址会 301。
 
 ### 脚本怎么找安装包
 
@@ -102,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File "内部脚本-不用动\fetch-assets.ps
 
 | 端 | 客户端 | 配置文件 | 说明 |
 |---|---|---|---|
-| 电脑（Windows） | **Surfing Windows**（内置 mihomo） | `配置模板\config-pc.yaml.tpl` | TUN 模式，mixed 7897，controller 9090 |
+| 电脑（Windows） | **SurfingWin** | `配置模板\config-pc.yaml.tpl` | TUN 模式，mixed 7897，controller 9090 |
 | 手机（有 root） | **Surfing 模块**（sur） | `配置模板\config-android.yaml.tpl` | TPROXY，mixed 7890，tproxy 1536，controller 0.0.0.0:9090 |
 | 手机（有 root） | SurfingTile（sur 磁贴） | 同上 | 磁贴直接读 9090，空密钥即可，不用额外填端口 |
 | 手机（无 root） | **FlClash** | `配置模板\config-flclash.yaml.tpl` | 普通 APK，导入配置即可，不碰 iptables |
