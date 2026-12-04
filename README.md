@@ -91,7 +91,8 @@ step1/2/3-*.ps1                    实际执行脚本
 配置模板\                          配置模板（占位符由 build.py 填充）
 内部脚本-不用动\build.py           按机场订阅 + 模板渲染最终配置
 机场订阅-放这里\                    自己把机场订阅 yaml 丢进来
-附件-程序与开机脚本\pc\            开机自启、断线保护、Claude 锁定
+附件-程序与开机脚本\pc\            开机自启、Claude断线保护.exe、图标、Claude 锁定脚本
+附件-程序与开机脚本\pc\Claude断线保护.exe   网段封锁开关（.NET，30 KB）
 附件-程序与开机脚本\android\       surf 模块的 service.d 脚本
 附件-程序与开机脚本\            （apk / zip 不放仓库，运行时下载到这里）
 自检面板.html                       部署后自检
@@ -110,7 +111,9 @@ step1/2/3-*.ps1                    实际执行脚本
 | Android | iptables `KS_OUT` / `KS_OUT6` | lo、TPROXY 标记 `0x1000000` | 同上，tcp + udp |
 | WSL | iptables `CLAUDE_GUARD` / `CLAUDE_NETLOCK` | lo、宿主 7897、mihomo DNS | 同上 + 出站只留代理这一条路 |
 
-Windows 侧由 `断线保护.exe` 开关，它只建两条网段规则；
+Windows 侧由 `Claude断线保护.exe` 开关，它只建两条网段规则；
+部署第二步会把工具和图标放到 `C:\ClaudeLock\`，并在桌面自动生成两个快捷方式：
+`Claude断线保护`（打开开关工具）和 `代理面板`（直接开 `http://127.0.0.1:9090/ui/`）；
 `ClaudeLockGuard` 计划任务负责按实际安装路径补进程级规则（会自动跟随 Claude 升级）。
 
 ## 关于控制器端口

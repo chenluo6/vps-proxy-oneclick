@@ -91,6 +91,8 @@ if (Test-Path $assetPc) {
     Copy-Item (Join-Path $assetPc 'Surfing.*') (Join-Path $surf 'scripts') -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force 'C:\ClaudeLock' | Out-Null
     Copy-Item (Join-Path $assetPc '*.ps1') 'C:\ClaudeLock' -Force -ErrorAction SilentlyContinue
+    Copy-Item (Join-Path $assetPc 'Claude断线保护.exe') 'C:\ClaudeLock' -Force -ErrorAction SilentlyContinue
+    Copy-Item (Join-Path $assetPc 'claude-protect-v3.ico') 'C:\ClaudeLock' -Force -ErrorAction SilentlyContinue
 
     Say '应用 Claude 锁与 IPv6 兜底'
     foreach ($s in @('ClaudeLockFull.ps1', 'IPv6Block.ps1')) {
@@ -111,6 +113,31 @@ Start-Sleep -Seconds 8
 $got = try { (Invoke-WebRequest -Uri 'https://ip.sb' -TimeoutSec 15 -UseBasicParsing).Content.Trim() } catch { "失败: $($_.Exception.Message)" }
 Write-Host "出口 IP: $got"
 if ($got -eq $ip) { Say "OK — 出口 $ip" } else { Warn "出口不是 $ip，检查 $surf\config\config.yaml" }
+
+# ---------- 5.5 桌面快捷方式 ----------
+Say '生成桌面快捷方式'
+$desktop = [Environment]::GetFolderPath('Desktop')
+$exePath = 'C:\ClaudeLock\Claude断线保护.exe'
+$icoPath = 'C:\ClaudeLock\claude-protect-v3.ico'
+if (Test-Path $exePath) {
+    try {
+        $sh = New-Object -ComObject WScript.Shell
+        $lnk = $sh.CreateShortcut((Join-Path $desktop 'Claude断线保护.lnk'))
+        $lnk.TargetPath = $exePath
+        $lnk.WorkingDirectory = 'C:\ClaudeLock'
+        $lnk.Description = 'Claude 网段断线保护（开关）'
+        if (Test-Path $icoPath) { $lnk.IconLocation = "$icoPath,0" }
+        $lnk.Save()
+
+        $urlFile = Join-Path $desktop '代理面板.url'
+        $icoLine = if (Test-Path $icoPath) { "IconFile=$icoPath" + [Environment]::NewLine + 'IconIndex=0' + [Environment]::NewLine } else { '' }
+        [IO.File]::WriteAllText($urlFile, ('[InternetShortcut]' + [Environment]::NewLine + 'URL=http://127.0.0.1:9090/ui/' + [Environment]::NewLine + $icoLine), [Text.Encoding]::ASCII)
+
+        Say '已放到桌面：Claude断线保护 / 代理面板（127.0.0.1:9090）'
+    } catch { Warn "建快捷方式失败：$($_.Exception.Message)" }
+} else {
+    Warn '断线保护工具缺失，跳过桌面快捷方式'
+}
 
 # ---------- 6. 检查内置 FlClash（手机没有 root 时用） ----------
 Say '电脑端用 Surfing for Windows，不需要 FlClash'
