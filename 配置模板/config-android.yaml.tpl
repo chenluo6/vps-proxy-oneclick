@@ -422,6 +422,14 @@ rules:
   - DOMAIN,pay.google.com,出口-VPS
   - DOMAIN,play.google.com,出口-VPS
 
+  # 3.95 Telegram 语音通话：UDP 走 VPS
+  #      机场节点对 TG 的 UDP 转发不稳，通话会卡在"接続できません"；
+  #      普通 TG 消息与媒体是 TCP，仍然走高速-机场，不受影响
+  - AND,((NETWORK,udp),(IP-CIDR,91.108.0.0/16,no-resolve)),出口-VPS
+  - AND,((NETWORK,udp),(IP-CIDR,149.154.160.0/20,no-resolve)),出口-VPS
+  - AND,((NETWORK,udp),(IP-CIDR,91.105.192.0/23,no-resolve)),出口-VPS
+  - AND,((NETWORK,udp),(IP-CIDR,185.76.151.0/24,no-resolve)),出口-VPS
+
   # 4. Claude / Anthropic：最优先，固定 VPS
   - DOMAIN-SUFFIX,anthropic.com,出口-VPS
   - DOMAIN-SUFFIX,claude.ai,出口-VPS
