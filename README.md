@@ -37,17 +37,11 @@
 
 ## 客户端下载
 
-安装包不放进 git 仓库（58 MB + 48 MB 太占地方），统一挂在 **Releases**：
+### 整套部署包（Release）
 
 👉 https://github.com/chenluo6/vps-proxy-oneclick/releases
 
-| 文件 | 大小 | 用在哪 |
-|---|---|---|
-| `vps-proxy-oneclick-v1.0.0.zip` | 0.16 MB | **整套部署包**，解压即用，不用 clone（安装包不含在内，由脚本自动取） |
-| `Surfing_v7.9.0_release.zip` | 48.1 MB | **有 root 手机**：Magisk / KernelSU / APatch 模块包；电脑端 Surfing for Windows 也是这套内核 |
-| `FlClash.apk` | 58.3 MB | **无 root 手机**：普通 APK，导入配置即可（arm64-v8a） |
-
-整套包解压出来是一个 `VPS代理一键部署/` 文件夹，结构和仓库一致：
+`vps-proxy-oneclick-v1.0.0.zip`（165 KB）—— 解压即用，不用 clone 仓库。
 
 ```
 VPS代理一键部署/
@@ -59,19 +53,20 @@ VPS代理一键部署/
 └─ README.md  说明-先看这个.md  自检面板.html
 ```
 
-运行时脚本会自动去同一个 Release 拉安装包，所以压缩包里不带那两个大文件。
-想要完全离线，就把上面的 `Surfing_v7.9.0_release.zip` 和 `FlClash.apk` 一起下下来，
-放进 `附件-程序与开机脚本\`，改名 `Surfing.zip` / `FlClash.apk`。
+压缩包里**不含**客户端安装包，部署时脚本按需去官方仓库取。
 
-上游原始来源（版本更新时以官方为准）：
+### 客户端（走官方仓库）
 
-| 客户端 | 官方地址 | 用在哪 |
+| 端 | 客户端 | 官方地址 |
 |---|---|---|
-| **SurfingWin** | https://github.com/GitMetaio/SurfingWin/releases | **电脑端专用**（Windows 版，自带 mihomo 内核与启停脚本） |
-| **Surfing**（sur） | https://github.com/GitMetaio/Surfing/releases | **有 root 手机**用的 Magisk / KernelSU / APatch 模块 |
-| FlClash | https://github.com/concord-net/FlClash/releases | **只在手机无 root 时用**，电脑端不用它 |
+| **电脑（Windows）** | **SurfingWin** | https://github.com/GitMetaio/SurfingWin/releases |
+| **手机（有 root）** | **Surfing 模块**（sur） | https://github.com/GitMetaio/Surfing/releases |
+| **手机（无 root）** | **FlClash** | https://github.com/concord-net/FlClash/releases |
 
 > FlClash 仓库已从 `chen08209/FlClash` 迁到 `concord-net/FlClash`，旧地址会 301。
+
+想要完全离线：把上面三个下载下来放进 `附件-程序与开机脚本\`，
+命名 `SurfingWin.zip` / `Surfing.zip` / `FlClash.apk`，脚本会优先用本地文件。
 
 ### 脚本怎么找安装包
 
