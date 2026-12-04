@@ -113,8 +113,8 @@ Write-Host "出口 IP: $got"
 if ($got -eq $ip) { Say "OK — 出口 $ip" } else { Warn "出口不是 $ip，检查 $surf\config\config.yaml" }
 
 # ---------- 6. 检查内置 FlClash（手机没有 root 时用） ----------
-Say 'FlClash / Surfing 安装包不再放进包里，第三步按需从 GitHub Releases 下载'
-Say '（下载走这台电脑的代理，先确认出口 IP 正确）'
+Say '电脑端用 Surfing for Windows，不需要 FlClash'
+Say 'FlClash 只给无 root 手机用，第三步会按需从 GitHub Releases 下载'
 
 Write-Host ''
 Say '完成。开机自启：运行 D:\SurfingWin\开机自启.bat'

@@ -95,6 +95,7 @@ powershell -ExecutionPolicy Bypass -File .\step3-deploy-android.ps1
 | 部署方式 | adb + su 推配置 | 推 yaml + 用户手动导入 |
 
 FlClash 分支脚本会自动：生成 `vps-flclash.yaml` → 推到 `/sdcard/Download/` → 检查 `com.follow.clash` 是否安装 → 没装就调 `内部脚本-不用动\fetch-assets.ps1 -FlClash` 从 GitHub Releases 下 arm64 apk，再 `adb install` → 最后拉起 App。
+注意：FlClash 只用于**手机无 root** 的情况，电脑端一律用 Surfing 的 Windows 版。
 
 ## 这个包干什么
 

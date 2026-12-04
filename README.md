@@ -1,8 +1,12 @@
-# VPS 代理一键部署（Surfing / FlClash 双客户端）
+# VPS 代理一键部署（Surfing 主力 / FlClash 备用于安卓无 root）
 
-自建 VPS 出站 + 规则分流 + 断线保护的一键部署包。电脑端用 **FlClash / mihomo**，
-手机端用 **Surfing**（Magisk / KernelSU / APatch 模块，也就是常说的 sur），
-两边共用同一份分流规则和同一套 Claude 网段封锁。
+自建 VPS 出站 + 规则分流 + 断线保护的一键部署包。
+
+- **电脑端**：用 **Surfing 的 Windows 版**（内置 mihomo 内核，TUN 模式）
+- **手机端（有 root）**：用 **Surfing 模块**（Magisk / KernelSU / APatch，也就是常说的 sur，TPROXY 模式）
+- **手机端（无 root）**：用 **FlClash**（就是普通 APK，导入同一份配置）
+
+三端共用同一份分流规则和同一套 Claude 网段封锁。
 
 服务器只跑 sing-box（VLESS+Reality 8443 / Shadowsocks 8388），
 本地用 mihomo 内核做规则分流，出口统一落在这台 VPS 上。
@@ -37,10 +41,11 @@
 
 | 客户端 | 官方地址 | 用在哪 |
 |---|---|---|
-| FlClash | https://github.com/chen08209/FlClash/releases | Windows / 安卓（无 root） |
-| **Surfing**（sur） | https://github.com/GitMetaio/Surfing/releases | 安卓（Magisk / KernelSU / APatch 模块） |
+| **Surfing**（sur） | https://github.com/GitMetaio/Surfing/releases | **电脑端**用它的 Windows 版；**有 root 手机**用它的模块包 |
+| FlClash | https://github.com/chen08209/FlClash/releases | **只在手机无 root 时用**，电脑端不用它 |
 
 部署脚本会先看 `附件-程序与开机脚本\` 里有没有 `FlClash.apk` / `Surfing.zip`，有就直接用；没有就自动下载。
+第三步部署手机时会按手机有没有 root 走不同分支：有 root 装 Surfing 模块，没 root 装 FlClash。
 
 也可以手动下，放进那个目录并按上面两个名字改名，就完全离线。
 
@@ -60,9 +65,10 @@ powershell -ExecutionPolicy Bypass -File "内部脚本-不用动\fetch-assets.ps
 
 | 端 | 客户端 | 配置文件 | 说明 |
 |---|---|---|---|
-| Windows | FlClash / mihomo | `配置模板\config-pc.yaml.tpl`、`config-flclash.yaml.tpl` | TUN 模式，mixed 7897，controller 9090 |
-| Android | **Surfing**（sur 模块） | `配置模板\config-android.yaml.tpl` | TPROXY，mixed 7890，tproxy 1536，controller 0.0.0.0:9090 |
-| Android | SurfingTile（sur 磁贴） | 同上 | 磁贴直接读 9090，空密钥即可，不需要额外填端口 |
+| 电脑（Windows） | **Surfing Windows**（内置 mihomo） | `配置模板\config-pc.yaml.tpl` | TUN 模式，mixed 7897，controller 9090 |
+| 手机（有 root） | **Surfing 模块**（sur） | `配置模板\config-android.yaml.tpl` | TPROXY，mixed 7890，tproxy 1536，controller 0.0.0.0:9090 |
+| 手机（有 root） | SurfingTile（sur 磁贴） | 同上 | 磁贴直接读 9090，空密钥即可，不用额外填端口 |
+| 手机（无 root） | **FlClash** | `配置模板\config-flclash.yaml.tpl` | 普通 APK，导入配置即可，不碰 iptables |
 
 手机端的 surf 模块目录结构：
 
@@ -100,7 +106,7 @@ step1/2/3-*.ps1                    实际执行脚本
 
 | 端 | 机制 | 放的 | 拦的 |
 |---|---|---|---|
-| Windows | Windows 防火墙 `KS-Claude-GLOBAL` / `-V6` | 全部（出站默认放行） | `160.79.104.0/21`、`35.190.46.17`、`2607:6bc0::/32` |
+| 电脑（Surfing Win） | Windows 防火墙 `KS-Claude-GLOBAL` / `-V6` | 全部（出站默认放行） | `160.79.104.0/21`、`35.190.46.17`、`2607:6bc0::/32` |
 | Android | iptables `KS_OUT` / `KS_OUT6` | lo、TPROXY 标记 `0x1000000` | 同上，tcp + udp |
 | WSL | iptables `CLAUDE_GUARD` / `CLAUDE_NETLOCK` | lo、宿主 7897、mihomo DNS | 同上 + 出站只留代理这一条路 |
 
