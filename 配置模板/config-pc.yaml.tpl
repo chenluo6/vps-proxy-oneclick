@@ -491,10 +491,6 @@ rules:
   - RULE-SET,whatsapp,高速-机场
   - RULE-SET,telegram,高速-机场
 
-  # 5.7 其余 UDP 一律拒绝：QUIC 不透传，浏览器回落 TCP，同时也堵住 WebRTC 的 STUN
-  # REJECT 而非 DROP：UDP/QUIC 立刻失败，客户端马上回落 TCP，QQ 图片不再等超时
-  - NETWORK,udp,REJECT
-
   # 6. Google / TikTok：Google 全家统一走机场（登录态 IP 一致），TikTok 走 VPS
   - DOMAIN-SUFFIX,googleapis.cn,DIRECT
   - DOMAIN-SUFFIX,google.cn,出口-VPS
@@ -529,16 +525,6 @@ rules:
   - DOMAIN-SUFFIX,stream.qqmusic.qq.com,出口-VPS
   - DOMAIN-SUFFIX,dl.stream.qqmusic.qq.com,出口-VPS
 
-  # 7.6 QQ/微信 图片、头像、文件 CDN：强制直连
-  #     这些域名走 VPS 只有 14.5Mbps 上行，转圈就是这么来的
-  - DOMAIN-SUFFIX,qpic.cn,DIRECT
-  - DOMAIN-SUFFIX,inews.qq.com,DIRECT
-  - DOMAIN-SUFFIX,news.qq.com,DIRECT
-  - DOMAIN-SUFFIX,qzone.qq.com,DIRECT
-  - DOMAIN-SUFFIX,mm.qq.com,DIRECT
-  - DOMAIN-SUFFIX,wx.qq.com,DIRECT
-  - DOMAIN-SUFFIX,servicewechat.com,DIRECT
-  - DOMAIN-SUFFIX,res.wx.qq.com,DIRECT
   - DOMAIN-SUFFIX,gtimg.cn,DIRECT
   - DOMAIN-SUFFIX,gtimg.com,DIRECT
   - DOMAIN-SUFFIX,qlogo.cn,DIRECT
@@ -618,6 +604,11 @@ rules:
   - IP-CIDR,91.105.192.0/23,高速-机场,no-resolve
   - IP-CIDR,149.154.160.0/20,高速-机场,no-resolve
   - IP-CIDR,185.76.151.0/24,高速-机场,no-resolve
+
+  # 9.9 其余 UDP 一律拒绝（放在 MATCH 之前：前面的域名/IP 规则先匹配，
+  #      Telegram 语音、游戏联机这类 UDP 才能正常走各自的出口；
+  #      走到这里说明没有任何规则命中，才拒绝。Claude 的 UDP 在 3.9 已单独封锁）
+  - NETWORK,udp,REJECT
 
   # 10. 兜底：其余全部走 VPS
   - MATCH,出口-VPS
