@@ -41,10 +41,27 @@
 
 👉 https://github.com/chenluo6/vps-proxy-oneclick/releases
 
-| 文件 | 用在哪 |
-|---|---|
-| `Surfing_v7.9.0_release.zip` | **有 root 手机**：Magisk / KernelSU / APatch 模块包；电脑端 Surfing for Windows 也是这套内核 |
-| `FlClash.apk` | **无 root 手机**：普通 APK，导入配置即可（arm64-v8a） |
+| 文件 | 大小 | 用在哪 |
+|---|---|---|
+| `vps-proxy-oneclick-v1.0.0.zip` | 0.16 MB | **整套部署包**，解压即用，不用 clone（安装包不含在内，由脚本自动取） |
+| `Surfing_v7.9.0_release.zip` | 48.1 MB | **有 root 手机**：Magisk / KernelSU / APatch 模块包；电脑端 Surfing for Windows 也是这套内核 |
+| `FlClash.apk` | 58.3 MB | **无 root 手机**：普通 APK，导入配置即可（arm64-v8a） |
+
+整套包解压出来是一个 `VPS代理一键部署/` 文件夹，结构和仓库一致：
+
+```
+VPS代理一键部署/
+├─ 00-先填这个-服务器地址和密码.env
+├─ 01-第一步-双击部署服务器.bat
+├─ 02-第二步-双击部署电脑-需管理员.bat
+├─ 03-第三步-双击部署手机.bat
+├─ 配置模板\  内部脚本-不用动\  附件-程序与开机脚本\
+└─ README.md  说明-先看这个.md  自检面板.html
+```
+
+运行时脚本会自动去同一个 Release 拉安装包，所以压缩包里不带那两个大文件。
+想要完全离线，就把上面的 `Surfing_v7.9.0_release.zip` 和 `FlClash.apk` 一起下下来，
+放进 `附件-程序与开机脚本\`，改名 `Surfing.zip` / `FlClash.apk`。
 
 上游原始来源（版本更新时以官方为准）：
 
