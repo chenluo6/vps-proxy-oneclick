@@ -292,7 +292,12 @@ def render(target, env):
     with io.open(tpl_path, encoding="utf-8") as fh:
         text = fh.read()
 
-    raw_nodes, _ = load_airports()
+    use_airport = str(env.get("USE_AIRPORT", "1")).strip().lower() not in ("0", "false", "no", "off")
+    if use_airport:
+        raw_nodes, _ = load_airports()
+    else:
+        raw_nodes = []
+        print("[airport] USE_AIRPORT=0，强制不使用机场，全部流量走 VPS")
     nodes, reason = pick_nodes(raw_nodes, env)
     for idx, node in enumerate(nodes, 1):
         node["name"] = f"机场{idx}"
