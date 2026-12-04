@@ -411,7 +411,17 @@ rules:
   - AND,((NETWORK,udp),(DOMAIN-SUFFIX,ant.dev)),REJECT-DROP
   - AND,((NETWORK,udp),(IP-CIDR,160.79.104.0/21,no-resolve)),REJECT-DROP
   - AND,((NETWORK,udp),(IP-CIDR,35.190.46.17/32,no-resolve)),REJECT-DROP
-  - AND,((NETWORK,udp),(IP-CIDR6,2607:6bc0::/32,no-resolve)),REJECT-DROP
+  - AND,((NETWORK,udp),(IP-CIDR6,2607:6bc0::/48,no-resolve)),REJECT-DROP
+
+  # 3.8 更新包与 Google 账号 / 支付
+  #     更新包体积大（几十到几百 MB）：走机场，别占 VPS 那 15Mbps 上行
+  #     账号与支付要 IP 一致：固定 VPS，避免 Play 风控因为 IP 跳变要求验证
+  - DOMAIN,downloads.claude.ai,高速-机场
+  - DOMAIN,storage.googleapis.com,高速-机场
+  - DOMAIN,accounts.google.com,出口-VPS
+  - DOMAIN,myaccount.google.com,出口-VPS
+  - DOMAIN,pay.google.com,出口-VPS
+  - DOMAIN,play.google.com,出口-VPS
 
   # 4. Claude / Anthropic：最优先，固定 VPS
   - DOMAIN-SUFFIX,anthropic.com,出口-VPS
@@ -434,6 +444,7 @@ rules:
   - DOMAIN-SUFFIX,m.stripe.network,出口-VPS
   # Claude Code 域名大全补充（ip.net.coffee/claude/site.html）
   - DOMAIN-SUFFIX,clau.de,出口-VPS
+  - DOMAIN,cdn.growthbook.io,出口-VPS
   - DOMAIN-SUFFIX,ant.dev,出口-VPS
   - DOMAIN,anthropic.com.cdn.cloudflare.net,出口-VPS
   - DOMAIN-SUFFIX,anthropic.auth0.com,出口-VPS
@@ -446,7 +457,7 @@ rules:
   - DOMAIN-SUFFIX,siftscience.com,出口-VPS
   - IP-CIDR,160.79.104.0/21,出口-VPS,no-resolve
   - IP-CIDR,35.190.46.17/32,出口-VPS,no-resolve
-  - IP-CIDR6,2607:6bc0::/32,出口-VPS,no-resolve
+  - IP-CIDR6,2607:6bc0::/48,出口-VPS,no-resolve
 
   # 5. 其他 AI / OpenAI：VPS，不给机场
   - DOMAIN-SUFFIX,openai.com,出口-VPS
@@ -459,8 +470,6 @@ rules:
   - PROCESS-NAME,HYP.exe,DIRECT
 
   # 5.5 Google Play / 应用商店下载：走机场
-  - DOMAIN-SUFFIX,play.google.com,高速-机场
-  - DOMAIN-SUFFIX,play.googleapis.com,高速-机场
   - DOMAIN-SUFFIX,android.clients.google.com,高速-机场
   - DOMAIN-SUFFIX,dl.google.com,高速-机场
   - DOMAIN-SUFFIX,gvt1.com,高速-机场
