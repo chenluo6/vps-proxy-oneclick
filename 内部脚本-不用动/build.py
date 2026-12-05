@@ -287,6 +287,26 @@ def dump_group(nodes):
     return "\n".join(lines) + "\n"
 
 
+# ---- 纯 VPS 模式：剔除指向机场的规则 ----
+def strip_airport_rules(text):
+    """把出口是「高速-机场」的规则行去掉。
+
+    纯 VPS 模式下 高速-机场 组只含 VPS-链路，这些规则与 MATCH,出口-VPS
+    效果完全相同；去掉后规则表更短，分流语义只剩「直连 / 拦截 / VPS」三类。
+    """
+    out = []
+    for line in text.splitlines():
+        st = line.strip()
+        if st.startswith("- "):
+            parts = [p.strip() for p in st[2:].split(",")]
+            if parts and parts[-1] in ("no-resolve", "src"):
+                parts = parts[:-1]
+            if parts and parts[-1] == "高速-机场":
+                continue
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
 def render(target, env):
     tpl_path = os.path.join(PKG, "配置模板", f"config-{target}.yaml.tpl")
     with io.open(tpl_path, encoding="utf-8") as fh:
@@ -333,6 +353,9 @@ def render(target, env):
     if "VPS-链路" not in names or "出口-VPS" not in groups or "高速-机场" not in groups:
         sys.exit(f"结构不对：proxies={names} groups={groups}")
     print(f"[ok] proxies={len(names)} groups={len(groups)} rules={len(doc.get('rules') or [])}")
+    if not nodes:
+        text = strip_airport_rules(text)
+        print("[airport] 纯 VPS：已剔除指向 高速-机场 的规则")
     return text
 
 

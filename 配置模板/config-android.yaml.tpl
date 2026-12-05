@@ -347,7 +347,7 @@ proxies:
     port: __VLESS_PORT__
     uuid: "__UUID__"
     network: tcp
-    udp: false
+    udp: true 
     tls: true
     flow: xtls-rprx-vision
     servername: "__SNI__"
