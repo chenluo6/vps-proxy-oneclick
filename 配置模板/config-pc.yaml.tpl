@@ -422,6 +422,13 @@ rules:
   - DOMAIN,myaccount.google.com,出口-VPS
   - DOMAIN,pay.google.com,出口-VPS
   - DOMAIN,play.google.com,出口-VPS
+  - DOMAIN,play.googleapis.com,出口-VPS
+  - DOMAIN,android.clients.google.com,出口-VPS
+  - DOMAIN,android.googleapis.com,出口-VPS
+  - DOMAIN,mtalk.google.com,出口-VPS
+  - DOMAIN,gcm-http.googleapis.com,出口-VPS
+  - DOMAIN,gcm-xmpp.googleapis.com,出口-VPS
+  - DOMAIN,firebaseinstallations.googleapis.com,出口-VPS
 
   # 3.95 Telegram 语音通话：UDP 走 VPS
   #      机场节点对 TG 的 UDP 转发不稳，通话会卡在"接続できません"；
@@ -484,7 +491,6 @@ rules:
   - PROCESS-NAME,HYP.exe,DIRECT
 
   # 5.5 Google Play / 应用商店下载：走机场
-  - DOMAIN-SUFFIX,android.clients.google.com,高速-机场
   - DOMAIN-SUFFIX,dl.google.com,高速-机场
   - DOMAIN-SUFFIX,gvt1.com,高速-机场
   - DOMAIN-SUFFIX,gvt2.com,高速-机场
