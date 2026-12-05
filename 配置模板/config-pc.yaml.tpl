@@ -485,11 +485,6 @@ rules:
   - DOMAIN-SUFFIX,chatgpt.com,出口-VPS
   - RULE-SET,overseas-ai,出口-VPS
 
-  # 4.5 游戏进程强制直连（仅 PC；放在 Claude 分流之后）
-  - PROCESS-NAME,StarRail.exe,DIRECT
-  - PROCESS-NAME,mhyprot2.exe,DIRECT
-  - PROCESS-NAME,HYP.exe,DIRECT
-
   # 5.5 Google Play / 应用商店下载：走机场
   - DOMAIN-SUFFIX,dl.google.com,高速-机场
   - DOMAIN-SUFFIX,gvt1.com,高速-机场

@@ -56,6 +56,19 @@ USE_AIRPORT=1
 `USE_AIRPORT=0` 时不管 `机场订阅-放这里\` 里有没有文件，一律生成纯 VPS 配置，
 下载、游戏、流媒体这些原本走机场的流量也一并走 VPS。
 
+同时 `build.py` 会**自动剔除所有出口为 `高速-机场` 的规则** —— 纯 VPS 模式下这些规则
+的效果与 `MATCH,出口-VPS` 完全一样，删掉后行为不变，规则表从 212 条降到 137 条：
+
+| 出口 | 条数 | 作用 |
+|---|---|---|
+| `出口-VPS` | 68 | Claude / OpenAI / Google 账号 / iP 检测站 |
+| `DIRECT` | 33 | 国内站点、局域网 |
+| `REJECT` | 20 | 广告埋点、WebRTC STUN |
+| `REJECT-DROP` | 16 | Claude 的 UDP |
+
+分流语义只剩「直连 / 拦截 / 走 VPS」三类，看配置文件时一眼能读完。
+把 `USE_AIRPORT` 改回 `1`，这 72 条规则会自动全部回来 —— 不需要手工维护两份规则表。
+
 无论哪种模式，**Claude / Anthropic 相关域名始终只走 `出口-VPS`**，不会因为开了机场而改道。
 
 机场订阅放 `机场订阅-放这里\`，文件名随意，`build.py` 会自动解析、按国家筛、改名成 `机场1..N`。
@@ -76,7 +89,7 @@ USE_AIRPORT=1
 | 7 | 广告拦截 | 各类埋点域名 REJECT |
 | 8 | 国内直连 | `rule-set:cn` / `cn-ip` 走 DIRECT |
 | 9 | 高速 | 流媒体、GitHub、Telegram 的 TCP 走机场 |
-| 9.9 | UDP 兜底 | `NETWORK,udp,REJECT`，放在最后，让前面 180 多条先匹配 |
+| 9.9 | UDP 兜底 | `NETWORK,udp,REJECT`，放在最后，让前面一百多条先匹配 |
 | 10 | 兜底 | `MATCH,出口-VPS` |
 
 ### 四个容易踩的点
@@ -244,6 +257,9 @@ Windows 侧由 `Claude断线保护.exe` 开关，它只建两条网段规则；
 
 ## 最近修过的东西
 
+- 纯 VPS 模式自动剔除指向 `高速-机场` 的规则，212 → 137 条（`USE_AIRPORT` 改回 1 自动复原）
+- 三份 tpl 的 `VPS-链路` 补上 `udp: true`，Telegram 语音才能真正走 VPS
+- 删除 PC 模板里残留的米哈游 `PROCESS-NAME` 直连（域名已在 `rule-set:cn`）
 - `secret` 置空，解决浏览器和 surf 磁贴的 `{"message":"Unauthorized"}`
 - `NETWORK,udp` 兜底从 5.7 挪到 `MATCH` 之前，Telegram 语音、游戏联机不再被无差别掐死
 - Telegram 语音的 UDP 单独走 VPS（3.95），普通消息与媒体仍走机场
@@ -251,7 +267,6 @@ Windows 侧由 `Claude断线保护.exe` 开关，它只建两条网段规则；
 - Google 账号 / Play / GMS 补齐到 11 个域名统一走 VPS，修复 Play 提示「没有网络」
 - 更新包（`downloads.claude.ai` / `storage.googleapis.com`）走机场，不占 VPS 上行
 - 删除 QQ / 微信图片 CDN 直连（20 条，`rule-set:cn` 已覆盖，删了仍直连）
-- 删除米哈游 `PROCESS-NAME` 直连（域名已在 `rule-set:cn`）
 - `proxy-server-nameserver` 增加 `https://1.1.1.1/dns-query` 作为备份
 - `IP-CIDR6` 从 `2607:6bc0::/32` 收紧到 `/48`（Anthropic AS399358 实际分配）
 - TUN `mtu` 1500 → 1420，避开家宽 PPPoE 分片
