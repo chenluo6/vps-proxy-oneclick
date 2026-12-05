@@ -60,6 +60,35 @@ USE_AIRPORT=1
 
 机场订阅放 `机场订阅-放这里\`，文件名随意，`build.py` 会自动解析、按国家筛、改名成 `机场1..N`。
 
+## 分流规则怎么排的
+
+规则自上而下匹配，第一条命中的决定出口。关键段落按顺序：
+
+| 位置 | 段落 | 干什么 |
+|---|---|---|
+| 3.8 | 更新包与 Google 账号 | `downloads.claude.ai` / `storage.googleapis.com` 走机场（大文件）；Google 账号 / Play / GMS 共 11 个域名走 VPS（会话 IP 一致） |
+| 3.9 | Claude 全协议红线 | Claude / Anthropic 的 UDP 全封，IPv4 + IPv6 网段一起锁 |
+| 3.95 | Telegram 语音 | TG 的四组 IP 段，UDP 走 VPS，TCP 仍走机场 |
+| 3.96 | WebRTC STUN | 3478 / 19302-19309 直接 REJECT，浏览器不再漏 UDP 出口 |
+| 4 | Claude 主体 | `anthropic.com` / `claude.ai` / `claude.com` / `IP-CIDR 160.79.104.0/21` 钉死 VPS |
+| 5 | 其他 AI | `openai.com` / `chatgpt.com` 走 VPS，不给机场 |
+| 6 | Google | `RULE-SET,google` 走机场（下载、YouTube 等大流量） |
+| 7 | 广告拦截 | 各类埋点域名 REJECT |
+| 8 | 国内直连 | `rule-set:cn` / `cn-ip` 走 DIRECT |
+| 9 | 高速 | 流媒体、GitHub、Telegram 的 TCP 走机场 |
+| 9.9 | UDP 兜底 | `NETWORK,udp,REJECT`，放在最后，让前面 180 多条先匹配 |
+| 10 | 兜底 | `MATCH,出口-VPS` |
+
+### 四个容易踩的点
+
+**UDP 兜底必须放最后。** 规则匹配是一次性的，命中第一条就停。`NETWORK,udp,REJECT` 放在前面会把 Telegram 语音、游戏联机、QUIC 一起掐死，表现就是语音通话「接続できません」、游戏连不上房间。
+
+**更新包和主体走不同出口。** `downloads.claude.ai` 和 `storage.googleapis.com` 体积大（几十到几百 MB），走机场不占 VPS 上行；`claude.ai` / `anthropic.com` 走 VPS。所以更新包那两条必须写在 `DOMAIN-SUFFIX,claude.ai` **之前**，写在后面会被通配吃掉，更新又回到 VPS 窄带。
+
+**Google 账号域名要写全。** Play 的登录在 `accounts.google.com`，拉数据在 `play.googleapis.com`，推送在 `mtalk.google.com`，下载在 `dl.google.com`。前三个必须同一个出口，少写一个就会出现「Google Play に接続できませんでした」或「无法读取订阅信息」。下载 CDN 可以走机场，不占 VPS 流量。
+
+**STUN 拦截有副作用。** 3.96 拦掉 3478 与 19302-19309 之后，网页版视频会议（Google Meet、腾讯会议网页端）建立不了媒体通道。桌面客户端不受影响。真要用时把这两行注释掉再 reload。
+
 ## 客户端下载
 
 ### 整套部署包（Release）
@@ -216,7 +245,14 @@ Windows 侧由 `Claude断线保护.exe` 开关，它只建两条网段规则；
 ## 最近修过的东西
 
 - `secret` 置空，解决浏览器和 surf 磁贴的 `{"message":"Unauthorized"}`
-- QQ / 微信图片 CDN（`qpic.cn` `gtimg.cn` `qlogo.cn` 等 20 条）改直连
-- `NETWORK,udp` 从 `REJECT-DROP` 改 `REJECT`，QUIC 快速回落
+- `NETWORK,udp` 兜底从 5.7 挪到 `MATCH` 之前，Telegram 语音、游戏联机不再被无差别掐死
+- Telegram 语音的 UDP 单独走 VPS（3.95），普通消息与媒体仍走机场
+- 阻断 WebRTC STUN（3.96），Edge 不再把机场 IP 漏给检测页
+- Google 账号 / Play / GMS 补齐到 11 个域名统一走 VPS，修复 Play 提示「没有网络」
+- 更新包（`downloads.claude.ai` / `storage.googleapis.com`）走机场，不占 VPS 上行
+- 删除 QQ / 微信图片 CDN 直连（20 条，`rule-set:cn` 已覆盖，删了仍直连）
+- 删除米哈游 `PROCESS-NAME` 直连（域名已在 `rule-set:cn`）
+- `proxy-server-nameserver` 增加 `https://1.1.1.1/dns-query` 作为备份
+- `IP-CIDR6` 从 `2607:6bc0::/32` 收紧到 `/48`（Anthropic AS399358 实际分配）
 - TUN `mtu` 1500 → 1420，避开家宽 PPPoE 分片
 - 机场 server 从写死 IP 改成域名（`<节点域名>`），换 IP 自动跟随
